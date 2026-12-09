@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vitrine da Bioeconomia</title>
 <meta name="description" content="Cadastro rápido da Vitrine da Bioeconomia, em Belém: receba novidades, lançamentos e convites.">
-<meta name="theme-color" content="#4A6727">
+<meta name="theme-color" content="#2F4520">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -64,8 +64,9 @@
   
   /* chão sempre colado no rodapé da tela; o que sobrar abaixo dele (barra do navegador, área do gesto no iPhone) também é chão */
   html{background:#2F4520}
-  .chao{position:fixed; bottom:0; height:auto; padding-bottom:env(safe-area-inset-bottom,0px); background:linear-gradient(transparent 30px, #2F4520 30px)}
-  .chao svg{height:64px}
+  /* fundo sólido: o Safari do iPhone usa essa cor para pintar a barra de baixo; o recorte serrilhado sobe por cima */
+  .chao{position:fixed; left:0; right:0; bottom:0; height:calc(34px + env(safe-area-inset-bottom,0px)); background:#2F4520}
+  .chao svg{position:absolute; left:0; bottom:env(safe-area-inset-bottom,0px); width:100%; height:64px}
   .folhas{opacity:.3}
   @media (max-width:859px){ .f4,.f5,.f6,.f7{display:none} }
   @media (min-width:900px){ .f1,.f2,.f3,.f4,.f5,.f7{opacity:.35} .f4,.f5,.f7{display:none} }
@@ -464,6 +465,7 @@ var CONFIG = {
     var s = talo.getPointAtLength(Math.min(L * 0.035, 22));
     semente.setAttribute('cx', s.x.toFixed(1)); semente.setAttribute('cy', s.y.toFixed(1));
     var fim = talo.getPointAtLength(L);
+    flor.style.transition = 'none';   // posiciona a flor sem animar (senão ela pisca ao abrir a página)
     flor.style.setProperty('--fx', fim.x.toFixed(1) + 'px');
     flor.style.setProperty('--fy', fim.y.toFixed(1) + 'px');
     flor.style.setProperty('--fs', F.flor);
@@ -484,7 +486,7 @@ var CONFIG = {
       if (estado[j - 1]) { g.style.transition = 'none'; g.classList.add('on'); if (estado[j - 1] === 'oca') g.classList.add('oca'); }
       gFolhas.appendChild(g); folhas.push(g);
     }
-    if (florida) { flor.style.transition = 'none'; flor.classList.add('on'); }
+    if (florida) flor.classList.add('on');
     void svg.getBoundingClientRect();
     talo.style.transition = ''; flor.style.transition = '';
     folhas.forEach(function(g){ g.style.transition = ''; });
