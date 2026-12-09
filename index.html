@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vitrine da Bioeconomia</title>
 <meta name="description" content="Cadastro rápido da Vitrine da Bioeconomia, em Belém: receba novidades, lançamentos e convites.">
 <meta name="theme-color" content="#4A6727">
@@ -59,6 +59,10 @@
   }
 
   
+  /* chão sempre colado no rodapé da tela; o que sobrar abaixo dele (barra do navegador, área do gesto no iPhone) também é chão */
+  html{background:#2F4520}
+  .chao{position:fixed; bottom:0; height:auto; padding-bottom:env(safe-area-inset-bottom,0px); background:linear-gradient(transparent 30px, #2F4520 30px)}
+  .chao svg{height:64px}
   .folhas{opacity:.3}
   @media (max-width:859px){ .f4,.f5,.f6,.f7{display:none} }
   @media (min-width:900px){ .f1,.f2,.f3,.f4,.f5,.f7{opacity:.35} .f4,.f5,.f7{display:none} }
