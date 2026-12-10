@@ -79,12 +79,12 @@
     --vh-planta:calc(min(100vw, 680px) * .325);
     position:relative; z-index:1; height:100%; overflow-y:auto; overscroll-behavior:contain; max-width:1320px; margin:0 auto;
     display:flex; flex-direction:column;
-    padding:clamp(14px,3dvh,20px) clamp(20px,5vw,56px) 88px;
+    padding:clamp(14px,3dvh,20px) clamp(20px,5vw,56px) calc(var(--vh-planta) + 44px);
   }
   .topo{display:flex; align-items:center; gap:14px; padding-bottom:clamp(12px,3dvh,18px)}
   .logos{width:min(270px,78vw); height:auto; display:block}
   .conversa{width:100%; max-width:680px; margin:auto}
-  /* no celular não tem planta: só as perguntas, centralizadas na tela */
+  /* no celular a planta é uma trepadeira rente ao chão; as perguntas ficam centralizadas acima dela */
   .planta{
     position:absolute; z-index:1; pointer-events:none;
     left:50%; transform:translateX(-50%); bottom:36px; width:min(100vw, 680px); height:var(--vh-planta);
@@ -120,10 +120,13 @@
   .hoja.oca .lamina{fill:none !important; stroke:var(--pessego); stroke-width:6; stroke-dasharray:14 10; opacity:.85}
   .hoja .nervura{fill:none; stroke:var(--folha-sombra); stroke-width:8; stroke-linecap:round}
   .hoja.oca .nervura{stroke:var(--pessego); opacity:.6; stroke-width:6}
-  .flor{transform-origin:0 0; transform:translate(var(--fx),var(--fy)) scale(0); transition:transform 1.3s cubic-bezier(.2,.9,.25,1.45) .6s}
+  .flor{transform-origin:0 0; transform:translate(var(--fx),var(--fy)) scale(0); transition:transform .8s cubic-bezier(.2,.9,.3,1.15) .5s}
   .flor.on{transform:translate(var(--fx),var(--fy)) scale(var(--fs))}
+  .petala{transform-origin:0 0; transform:scale(.15) rotate(-24deg); opacity:0; transition:transform .75s cubic-bezier(.2,.9,.3,1.3), opacity .3s; transition-delay:calc(.9s + var(--i) * .13s)}
+  .flor.on .petala{transform:none; opacity:1}
+  .miolo-flor{transform-origin:0 0; transform:scale(0); transition:transform .6s cubic-bezier(.2,.9,.3,1.4) 1.6s}
+  .flor.on .miolo-flor{transform:none}
   .rasteira .monte,.rasteira .monte-borda{display:none}
-  .miolo{transform-origin:0 0; animation:gira 14s linear infinite}
   @keyframes gira{to{transform:rotate(360deg)}}
   .balancar{transform-box:fill-box; transform-origin:50% 100%; animation:balancar 5s ease-in-out infinite alternate}
   @keyframes balancar{from{transform:rotate(-1.6deg)}to{transform:rotate(1.8deg)}}
@@ -159,6 +162,7 @@
   .entrada[aria-invalid="true"]{border-bottom-color:var(--erro)}
   textarea.entrada{display:block; width:100%; min-height:clamp(72px,13dvh,104px); max-height:22dvh; resize:none; overflow-y:auto; font-size:clamp(18px,2vw,24px); border:3px solid rgba(247,238,223,.7); border-radius:18px; padding:14px 16px; line-height:1.4}
   textarea.entrada:focus{border-color:var(--amarelo)}
+  .ajuda{margin:8px 2px 0; font-size:clamp(13px,1.4vw,15px); color:rgba(247,238,223,.75)}
   .contador{margin:6px 4px 0; font-size:13px; color:rgba(247,238,223,.7); text-align:right}
 
   .vai{
@@ -234,7 +238,6 @@
   }
 
   @media (max-width:859px){
-    .planta{display:none}
     .pergunta{font-size:clamp(30px,9vw,44px)}
     .pergunta.longa{font-size:clamp(26px,7.6vw,38px)}
   }
@@ -278,17 +281,12 @@
         <g id="folhas-planta"></g>
         <ellipse class="semente-sv" id="semente" cx="200" cy="598" rx="9" ry="6"/>
         <g class="flor" id="flor">
-          <g class="miolo">
-            <ellipse cx="0" cy="-22" rx="9" ry="21" fill="#FFFA4E" transform="rotate(0)"/>
-            <ellipse cx="0" cy="-22" rx="9" ry="21" fill="#F6D9BC" transform="rotate(45)"/>
-            <ellipse cx="0" cy="-22" rx="9" ry="21" fill="#FFFA4E" transform="rotate(90)"/>
-            <ellipse cx="0" cy="-22" rx="9" ry="21" fill="#F6D9BC" transform="rotate(135)"/>
-            <ellipse cx="0" cy="-22" rx="9" ry="21" fill="#FFFA4E" transform="rotate(180)"/>
-            <ellipse cx="0" cy="-22" rx="9" ry="21" fill="#F6D9BC" transform="rotate(225)"/>
-            <ellipse cx="0" cy="-22" rx="9" ry="21" fill="#FFFA4E" transform="rotate(270)"/>
-            <ellipse cx="0" cy="-22" rx="9" ry="21" fill="#F6D9BC" transform="rotate(315)"/>
-          </g>
-          <circle r="12" fill="#C9951A"/>
+          <g transform="rotate(0)"><g class="petala" style="--i:0"><path d="M0 -4 C-30 -22 -34 -72 0 -108 C34 -72 30 -22 0 -4Z" fill="#FFFA4E"/><path d="M0 -12 L0 -88 M0 -40 L-12 -56 M0 -40 L12 -56 M0 -64 L-10 -78 M0 -64 L10 -78" fill="none" stroke="#C9951A" stroke-width="4" stroke-linecap="round"/></g></g>
+          <g transform="rotate(72)"><g class="petala" style="--i:1"><path d="M0 -4 C-30 -22 -34 -72 0 -108 C34 -72 30 -22 0 -4Z" fill="#FFFA4E"/><path d="M0 -12 L0 -88 M0 -40 L-12 -56 M0 -40 L12 -56 M0 -64 L-10 -78 M0 -64 L10 -78" fill="none" stroke="#C9951A" stroke-width="4" stroke-linecap="round"/></g></g>
+          <g transform="rotate(144)"><g class="petala" style="--i:2"><path d="M0 -4 C-30 -22 -34 -72 0 -108 C34 -72 30 -22 0 -4Z" fill="#FFFA4E"/><path d="M0 -12 L0 -88 M0 -40 L-12 -56 M0 -40 L12 -56 M0 -64 L-10 -78 M0 -64 L10 -78" fill="none" stroke="#C9951A" stroke-width="4" stroke-linecap="round"/></g></g>
+          <g transform="rotate(216)"><g class="petala" style="--i:3"><path d="M0 -4 C-30 -22 -34 -72 0 -108 C34 -72 30 -22 0 -4Z" fill="#FFFA4E"/><path d="M0 -12 L0 -88 M0 -40 L-12 -56 M0 -40 L12 -56 M0 -64 L-10 -78 M0 -64 L10 -78" fill="none" stroke="#C9951A" stroke-width="4" stroke-linecap="round"/></g></g>
+          <g transform="rotate(288)"><g class="petala" style="--i:4"><path d="M0 -4 C-30 -22 -34 -72 0 -108 C34 -72 30 -22 0 -4Z" fill="#FFFA4E"/><path d="M0 -12 L0 -88 M0 -40 L-12 -56 M0 -40 L12 -56 M0 -64 L-10 -78 M0 -64 L10 -78" fill="none" stroke="#C9951A" stroke-width="4" stroke-linecap="round"/></g></g>
+          <g class="miolo-flor"><circle r="19" fill="#BB6024"/><circle r="19" fill="none" stroke="#2E4A1C" stroke-width="3" opacity=".35"/><circle cx="5.3" cy="-7.3" r="2.6" fill="#F6D9BC"/><circle cx="8.6" cy="2.8" r="2.6" fill="#F6D9BC"/><circle cx="0.0" cy="9.0" r="2.6" fill="#F6D9BC"/><circle cx="-8.6" cy="2.8" r="2.6" fill="#F6D9BC"/><circle cx="-5.3" cy="-7.3" r="2.6" fill="#F6D9BC"/></g>
         </g>
       </g>
     </svg>
@@ -312,16 +310,17 @@
 
       <fieldset class="passo" data-id="whatsapp" tabindex="-1" hidden>
         <label class="pergunta" for="whatsapp">Qual o seu WhatsApp?</label>
-        <p class="dica">É por onde a gente manda novidades e convites. Com DDD.</p>
+        <p class="dica">É por onde a gente manda novidades, convites e descontos.</p>
         <div class="linha-campo">
-          <input class="entrada" id="whatsapp" name="whatsapp" type="tel" autocomplete="tel-national" inputmode="numeric" placeholder="(91) 98888-7777" enterkeyhint="next">
+          <input class="entrada" id="whatsapp" name="whatsapp" type="tel" autocomplete="tel-national" inputmode="numeric" placeholder="(91) 98888-7777" enterkeyhint="next" aria-describedby="ajuda-zap">
           <button class="vai" type="button" data-acao="seguir" aria-label="Continuar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
         </div>
+        <p class="ajuda" id="ajuda-zap">Digite com DDD. Ex.: (91) 98888-7777</p>
       </fieldset>
 
       <fieldset class="passo" data-id="email" tabindex="-1" hidden>
         <label class="pergunta" for="email">E o seu e-mail?</label>
-        <p class="dica">Prometemos não encher a sua caixa de entrada.</p>
+        <p class="dica">Para te mandar coisas interessantes da bioeconomia, sem encher a sua caixa de entrada.</p>
         <div class="linha-campo">
           <input class="entrada" id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="voce@email.com" enterkeyhint="next">
           <button class="vai" type="button" data-acao="seguir" aria-label="Continuar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
@@ -330,7 +329,7 @@
 
       <fieldset class="passo" data-id="cpf" tabindex="-1" hidden>
         <label class="pergunta" for="cpf">Seu CPF</label>
-        <p class="dica">Serve só para ligar seu cadastro às suas compras na Vitrine.</p>
+        <p class="dica">Serve para ligar seu cadastro às suas compras na Vitrine.</p>
         <div class="linha-campo">
           <input class="entrada" id="cpf" name="cpf" type="text" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" enterkeyhint="next">
           <button class="vai" type="button" data-acao="seguir" aria-label="Continuar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
@@ -389,7 +388,7 @@
         <p class="dica">Posso te mandar novidades da Vitrine?</p>
         <label class="aceite" for="aceite">
           <input type="checkbox" id="aceite" name="aceite">
-          <span id="texto-aceite">Aceito receber novidades e promoções da Verobio por e-mail e WhatsApp. Posso cancelar quando quiser.</span>
+          <span id="texto-aceite">Aceito receber novidades e promoções da Vitrine da Bioeconomia por e-mail e WhatsApp. Posso cancelar quando quiser.</span>
         </label>
         <p class="dica" style="margin:12px 2px 0;font-size:14px">Usamos seus dados só para falar com você sobre a Vitrine, conforme a LGPD.</p>
         <button class="botao-final" type="button" id="enviar" data-acao="seguir"><span class="girando" aria-hidden="true"></span><span class="txt">Enviar</span></button>
@@ -440,13 +439,13 @@ var CONFIG = {
       viewBox: '0 0 400 640',
       d: 'M200 600 C168 520 238 452 202 382 S164 252 206 190 S232 92 200 52',
       folha: function(j, cresc, lado){ return {rot: cresc + lado * 58, s: 0.36 - (j - 1) * 0.018}; },
-      flor: 1.25
+      flor: 0.64
     },
     rasteira: {
       viewBox: '0 0 400 130',
       d: 'M2 134 C14 112 44 110 78 113 S144 106 184 112 S258 118 300 107 S352 92 356 48',
       folha: function(j, cresc, lado){ return {rot: 26 + lado * 12 + (cresc < 45 ? -30 : 0), s: 0.18 - (j - 1) * 0.004}; },
-      flor: 0.72
+      flor: 0.4
     }
   };
   var mqAlta = matchMedia("(min-width: 860px)");
@@ -455,8 +454,7 @@ var CONFIG = {
   function talar(p){ if (p > cresceu) cresceu = p; talo.style.strokeDashoffset = L * (1 - cresceu); }
   function montar(){
     gFolhas.textContent = ''; folhas = [];
-    if (!mqAlta.matches) return;   // no celular a planta não aparece
-    var F = FORMAS.alta;
+    var F = FORMAS[mqAlta.matches ? 'alta' : 'rasteira'];
     svg.setAttribute('viewBox', F.viewBox);
     svg.classList.toggle('rasteira', !mqAlta.matches);
     talo.setAttribute('d', F.d);
