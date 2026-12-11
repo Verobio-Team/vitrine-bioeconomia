@@ -9,7 +9,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; frame-src https://challenges.cloudflare.com; connect-src https://script.google.com https://script.googleusercontent.com https://challenges.cloudflare.com; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -213,6 +213,9 @@
 
   .erro{margin:14px 2px 0; min-height:1.5em; color:var(--erro); font-weight:600; font-size:16px}
   .erro[hidden]{display:none}
+  /* desafio anti-robô (Cloudflare Turnstile): só ocupa espaço se a Cloudflare precisar de um clique */
+  .ts{margin:12px 0 0}
+  .ts:empty{display:none}
   .tremer{animation:tremer .4s}
   @keyframes tremer{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
 
@@ -391,6 +394,7 @@
           <span id="texto-aceite">Aceito receber novidades e promoções da Vitrine da Bioeconomia por e-mail e WhatsApp. Posso cancelar quando quiser.</span>
         </label>
         <p class="dica" style="margin:12px 2px 0;font-size:14px">Usamos seus dados só para falar com você sobre a Vitrine, conforme a LGPD.</p>
+        <div class="ts" id="turnstile"></div>
         <button class="botao-final" type="button" id="enviar" data-acao="seguir"><span class="girando" aria-hidden="true"></span><span class="txt">Enviar</span></button>
       </fieldset>
 
@@ -408,8 +412,11 @@
 <script>
 /* ==================== LIGAÇÃO COM A PLANILHA ==================== */
 var CONFIG = {
-  endpoint: "https://script.google.com/macros/s/AKfycby8CtqOuekSxHPFOYkUZlQopW8-SyrubvJT_Hfc6E8AdtjHKZuoU1SJXtAUXyZlDFIN/exec",
-  token: "xHubHJfKKZLTjjwyRW6UqHdH"
+  endpoint: "https://script.google.com/macros/s/AKfycbwuxYuzZwxYVUyEsNfRX99LuhHPgJoLC-sspvLt9i_f4tqLR6113hiUZL4--Xadda5i/exec",
+  // Chave PÚBLICA do widget Cloudflare Turnstile (pode ficar aqui; é feita para isso).
+  // A chave SECRETA nunca entra neste arquivo: fica só nas Propriedades do script do Apps Script (TURNSTILE_SECRET).
+  // Enquanto estiver vazia, o envio fica bloqueado de propósito.
+  siteKey: "0x4AAAAAAGqE83Ld_iLEy2z2"
 };
 /* ================================================================ */
 
@@ -607,6 +614,31 @@ var CONFIG = {
     if (n === 'onde_mora' || n === 'como_conheceu') setTimeout(function(){ if (!enviando) avancar(false); }, 420);
   });
 
+  /* ---------- anti-robô (Cloudflare Turnstile) ---------- */
+  // O desafio roda sozinho e quase sempre sem aparecer. O código que ele gera vale para um único envio.
+  var tsId = null, tsToken = '', tsPendente = false, tsTimer = null;
+  function tsReiniciar(){
+    tsToken = '';
+    if (window.turnstile && tsId !== null) { try { window.turnstile.reset(tsId); } catch (e) {} }
+  }
+  window.aoCarregarTurnstile = function(){
+    if (!CONFIG.siteKey || !window.turnstile) return;
+    tsId = window.turnstile.render('#turnstile', {
+      sitekey: CONFIG.siteKey,
+      appearance: 'interaction-only',
+      language: 'pt-br',
+      callback: function(t){ tsToken = t; if (tsPendente) { tsPendente = false; clearTimeout(tsTimer); enviar(); } },
+      'expired-callback': function(){ tsToken = ''; },
+      'error-callback': function(){ tsToken = ''; if (tsPendente) falhaEnvio('Não conseguimos confirmar que você é uma pessoa. Tente de novo.'); }
+    });
+  };
+  function falhaEnvio(texto){
+    enviando = false; tsPendente = false; clearTimeout(tsTimer);
+    btnEnviar.disabled = false; btnEnviar.querySelector('.txt').textContent = 'Tentar de novo';
+    erroEl.textContent = texto || 'Não conseguimos enviar agora. Confira a internet e tente de novo.'; erroEl.hidden = false;
+    tsReiniciar();
+  }
+
   /* ---------- envio ---------- */
   function agora(){
     var d = new Date(), p = function(n){ return String(n).padStart(2, '0'); };
@@ -655,19 +687,26 @@ var CONFIG = {
       aceite: 'Sim',
       texto_aceite: $('texto-aceite').textContent.trim(),
       origem: origem,
-      token: CONFIG.token
+      turnstile: tsToken
     };
     if (form.site.value || Date.now() - inicio < 5000) { sucesso(nome); return; }   // robô
     if (!CONFIG.endpoint) { console.info('Modo demonstração: nada foi enviado.'); sucesso(nome); return; }
+    if (!CONFIG.siteKey) { console.error('Falta a chave pública do Turnstile (CONFIG.siteKey): envio bloqueado.'); falhaEnvio(); return; }
+    if (!tsToken) {
+      // o desafio ainda não terminou: espera um pouco e envia assim que o código chegar
+      tsPendente = true; enviando = true; btnEnviar.disabled = true; btnEnviar.querySelector('.txt').textContent = 'Confirmando…'; limparErro();
+      clearTimeout(tsTimer);
+      tsTimer = setTimeout(function(){ if (tsPendente) falhaEnvio('Não conseguimos confirmar que você é uma pessoa. Tente de novo.'); }, 60000);
+      return;
+    }
 
     enviando = true; btnEnviar.disabled = true; btnEnviar.querySelector('.txt').textContent = 'Enviando…'; limparErro();
     fetch(CONFIG.endpoint, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=UTF-8'}, body: JSON.stringify(dados)})
       .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(j){ if (!j || !j.ok) throw new Error(j && j.erro); enviando = false; btnEnviar.disabled = false; btnEnviar.querySelector('.txt').textContent = 'Enviar'; sucesso(nome); })
+      .then(function(j){ if (!j || !j.ok) throw new Error(j && j.erro); tsToken = ''; enviando = false; btnEnviar.disabled = false; btnEnviar.querySelector('.txt').textContent = 'Enviar'; sucesso(nome); })
       .catch(function(err){
         console.error('Falha no envio:', err);
-        enviando = false; btnEnviar.disabled = false; btnEnviar.querySelector('.txt').textContent = 'Tentar de novo';
-        erroEl.textContent = 'Não conseguimos enviar agora. Confira a internet e tente de novo.'; erroEl.hidden = false;
+        falhaEnvio();   // o código do desafio vale uma vez só: pede outro para a nova tentativa
       });
   }
 
@@ -684,5 +723,6 @@ var CONFIG = {
   }
 })();
 </script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=aoCarregarTurnstile" async defer></script>
 </body>
 </html>
