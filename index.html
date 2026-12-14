@@ -582,6 +582,7 @@ var CONFIG = {
     rotulo.textContent = 'Passo ' + (i + 1) + ' de ' + total + (p.dataset.opc ? ' · opcional' : '');
     btnVoltar.hidden = i === 0;
     limparErro();
+    guardar();
     var foco = p.querySelector('input[type=text],input[type=tel],input[type=email],textarea');
     if (foco) setTimeout(function(){ foco.focus({preventScroll:true}); }, 80); else p.focus({preventScroll:true});
   }
@@ -613,6 +614,46 @@ var CONFIG = {
     }
     if (n === 'onde_mora' || n === 'como_conheceu') setTimeout(function(){ if (!enviando) avancar(false); }, 420);
   });
+
+  /* ---------- rascunho: sobrevive a recarregar a página ---------- */
+  // Fica só nesta aba (sessionStorage): some ao fechar a aba, ao enviar com sucesso ou depois de
+  // RASCUNHO_VALIDADE sem mexer (no totem, o próximo visitante não herda os dados de quem desistiu).
+  var RASCUNHO = 'vitrine-rascunho', RASCUNHO_VALIDADE = 20 * 60 * 1000, restaurando = false;
+  var CAMPOS = ['nome', 'whatsapp', 'email', 'cpf', 'como_outro', 'mensagem'];
+  function guardar(){
+    if (restaurando || enviando) return;
+    try {
+      var r = {t: Date.now(), inicio: inicio, idx: idx, estado: estado.slice(0, idx), campos: {},
+               onde_mora: marcado('onde_mora'), como_conheceu: marcado('como_conheceu'), aceite: $('aceite').checked};
+      CAMPOS.forEach(function(c){ r.campos[c] = $(c).value; });
+      sessionStorage.setItem(RASCUNHO, JSON.stringify(r));
+    } catch (e) {}
+  }
+  function esquecer(){ try { sessionStorage.removeItem(RASCUNHO); } catch (e) {} }
+  function marcar(nome, valor){
+    var el = valor && form.querySelector('input[name=' + nome + '][value="' + valor.replace(/"/g, '') + '"]');
+    if (el) el.checked = true;
+  }
+  function restaurar(){
+    var r;
+    try { r = JSON.parse(sessionStorage.getItem(RASCUNHO) || 'null'); } catch (e) { r = null; }
+    if (!r || !r.campos || Date.now() - r.t > RASCUNHO_VALIDADE) { esquecer(); return; }
+    restaurando = true;
+    CAMPOS.forEach(function(c){ if (typeof r.campos[c] === 'string') $(c).value = r.campos[c]; });
+    marcar('onde_mora', r.onde_mora);
+    marcar('como_conheceu', r.como_conheceu);
+    $('outro-campo').hidden = r.como_conheceu !== 'Outro';
+    $('aceite').checked = !!r.aceite;
+    $('conta').textContent = msg.value.length;
+    if (r.inicio) inicio = r.inicio;   // não confundir quem recarregou no fim com robô apressado
+    var ate = Math.max(0, Math.min(total - 1, r.idx | 0));
+    for (var k = 0; k < ate; k++) crescer(k, (r.estado || [])[k] === 'oca');
+    restaurando = false;
+    if (ate > 0) mostrar(ate, false);
+  }
+  form.addEventListener('input', guardar);
+  form.addEventListener('change', guardar);
+  restaurar();
 
   /* ---------- anti-robô (Cloudflare Turnstile) ---------- */
   // O desafio roda sozinho e quase sempre sem aparecer. O código que ele gera vale para um único envio.
@@ -658,6 +699,7 @@ var CONFIG = {
     document.body.appendChild(box); setTimeout(function(){ box.remove(); }, 5600);
   }
   function sucesso(nome){
+    esquecer();
     var primeiro = nome.trim().split(/\s+/)[0];
     $('sucesso-titulo').textContent = 'Bem-vindo(a), ' + primeiro + '!';
     palco.classList.add('feito');
