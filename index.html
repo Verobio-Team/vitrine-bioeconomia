@@ -339,9 +339,9 @@
         </div>
       </fieldset>
 
-      <fieldset class="passo" data-id="onde_mora" data-opc="1" tabindex="-1" hidden>
+      <fieldset class="passo" data-id="onde_mora" tabindex="-1" hidden>
         <legend class="pergunta">Você mora aqui em Belém?</legend>
-        <p class="dica">Adoramos saber de onde vêm nossos visitantes. Pode pular.</p>
+        <p class="dica">Adoramos saber de onde vêm nossos visitantes.</p>
         <div class="fichas">
           <input type="radio" id="m1" name="onde_mora" value="Belém ou região metropolitana"><label for="m1">Sim, em Belém ou região metropolitana</label>
           <input type="radio" id="m2" name="onde_mora" value="Outra cidade do Pará"><label for="m2">Outra cidade do Pará</label>
@@ -351,13 +351,12 @@
         </div>
         <div class="acoes">
           <button class="vai" type="button" data-acao="seguir" aria-label="Continuar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-          <button class="pular" type="button" data-acao="pular">Pular</button>
         </div>
       </fieldset>
 
-      <fieldset class="passo" data-id="como_conheceu" data-opc="1" tabindex="-1" hidden>
+      <fieldset class="passo" data-id="como_conheceu" tabindex="-1" hidden>
         <legend class="pergunta">Como conheceu a Vitrine?</legend>
-        <p class="dica">Isso nos ajuda a chegar em mais gente. Pode pular.</p>
+        <p class="dica">Isso nos ajuda a chegar em mais gente.</p>
         <div class="fichas">
           <input type="radio" id="c1" name="como_conheceu" value="Estava por perto"><label for="c1">Estava por perto</label>
           <input type="radio" id="c2" name="como_conheceu" value="Indicação"><label for="c2">Indicação</label>
@@ -371,7 +370,6 @@
         </div>
         <div class="acoes">
           <button class="vai" type="button" data-acao="seguir" aria-label="Continuar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-          <button class="pular" type="button" data-acao="pular">Pular</button>
         </div>
       </fieldset>
 
@@ -545,14 +543,36 @@ var CONFIG = {
     whatsapp: function(){ var n = dig(zap.value).length; return n === 10 || n === 11; },
     email: function(){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('email').value.trim()); },
     cpf: function(){ return cpfValido(cpf.value); },
+    onde_mora: function(){ return !!marcado('onde_mora'); },
+    como_conheceu: function(){ return !!marcado('como_conheceu') && (marcado('como_conheceu') !== 'Outro' || $('como_outro').value.trim().length >= 2); },
     aceite: function(){ return $('aceite').checked; }
   };
+  // mensagem que explica o que está errado em cada campo (não uma frase genérica)
   var mensagens = {
-    nome: 'Conta pra gente como te chamar.',
-    whatsapp: 'Coloque o DDD e o número, com 10 ou 11 dígitos.',
-    email: 'Confira o e-mail, parece que falta algo.',
-    cpf: 'Confira o CPF: são 11 números.',
-    aceite: 'Para enviar, marque o aceite.'
+    nome: function(){ return $('nome').value.trim() ? 'Escreva pelo menos 2 letras do seu nome.' : 'Conta pra gente como te chamar.'; },
+    whatsapp: function(){
+      var n = dig(zap.value).length;
+      if (!n) return 'Digite seu WhatsApp com DDD.';
+      if (n < 10) return 'Faltam números: digite o DDD e o número, por exemplo (91) 98888-7777.';
+      return 'Número longo demais: são 2 do DDD e 8 ou 9 do número.';
+    },
+    email: function(){
+      var v = $('email').value.trim();
+      if (!v) return 'Digite seu e-mail.';
+      if (v.indexOf('@') < 0) return 'Falta o @ no e-mail.';
+      if (/\s/.test(v)) return 'Tire os espaços do e-mail.';
+      return 'Confira o final do e-mail, por exemplo: nome@gmail.com.';
+    },
+    cpf: function(){
+      var n = dig(cpf.value).length;
+      if (!n) return 'Digite seu CPF.';
+      if (n < 11) return 'Faltam números no CPF: são 11 dígitos, e você digitou ' + n + '.';
+      if (/^(\d)\1+$/.test(dig(cpf.value))) return 'Esse CPF não é válido. Digite o seu CPF.';
+      return 'Esse CPF não existe. Confira se algum número foi digitado errado.';
+    },
+    onde_mora: function(){ return 'Escolha uma das opções para continuar.'; },
+    como_conheceu: function(){ return marcado('como_conheceu') === 'Outro' ? 'Conta em poucas palavras como conheceu a Vitrine.' : 'Escolha uma das opções para continuar.'; },
+    aceite: function(){ return 'Para enviar, marque o aceite.'; }
   };
 
   function marcado(nome){ var el = form.querySelector('input[name=' + nome + ']:checked'); return el ? el.value : ''; }
@@ -570,8 +590,8 @@ var CONFIG = {
   /* ---------- navegação ---------- */
   function limparErro(){ erroEl.hidden = true; erroEl.textContent = ''; [].forEach.call(form.querySelectorAll('[aria-invalid]'), function(e){ e.removeAttribute('aria-invalid'); }); }
   function erro(id, texto){
-    erroEl.textContent = texto || mensagens[id]; erroEl.hidden = false;
-    var campo = $(id); if (campo && campo.tagName === 'INPUT' && campo.type !== 'checkbox') { campo.setAttribute('aria-invalid', 'true'); campo.focus({preventScroll:true}); }
+    erroEl.textContent = texto || (mensagens[id] ? mensagens[id]() : 'Confira esta resposta.'); erroEl.hidden = false;
+    var campo = id === 'como_conheceu' && marcado('como_conheceu') === 'Outro' ? $('como_outro') : $(id); if (campo && campo.tagName === 'INPUT' && campo.type !== 'checkbox') { campo.setAttribute('aria-invalid', 'true'); campo.focus({preventScroll:true}); }
     var p = passos[idx]; p.classList.remove('tremer'); void p.offsetWidth; p.classList.add('tremer');
   }
   function mostrar(i, voltando){
@@ -673,6 +693,13 @@ var CONFIG = {
       'error-callback': function(){ tsToken = ''; if (tsPendente) falhaEnvio('Não conseguimos confirmar que você é uma pessoa. Tente de novo.'); }
     });
   };
+  // o que dizer para cada recusa do servidor (Apps Script); sem internet cai na mensagem padrão
+  var MSG_SERVIDOR = {
+    'dados invalidos': 'Algum dado não passou na conferência. Volte e confira WhatsApp, e-mail e CPF.',
+    'nao autorizado': 'Não conseguimos confirmar que você é uma pessoa. Toque em Tentar de novo.',
+    'limite': 'Muita gente se cadastrando agora. Espere um minuto e tente de novo.',
+    outro: 'Tivemos um problema do nosso lado. Tente de novo em instantes.'
+  };
   function falhaEnvio(texto){
     enviando = false; tsPendente = false; clearTimeout(tsTimer);
     btnEnviar.disabled = false; btnEnviar.querySelector('.txt').textContent = 'Tentar de novo';
@@ -711,7 +738,7 @@ var CONFIG = {
   }
   function enviar(){
     // reconfere o que é obrigatório (o visitante pode ter voltado e apagado algo)
-    var ordem = ['nome', 'whatsapp', 'email', 'cpf', 'aceite'];
+    var ordem = ['nome', 'whatsapp', 'email', 'cpf', 'onde_mora', 'como_conheceu', 'aceite'];
     for (var i = 0; i < ordem.length; i++) {
       if (!regras[ordem[i]]()) { var k = passos.findIndex(function(p){ return p.dataset.id === ordem[i]; }); mostrar(k, true); erro(ordem[i]); return; }
     }
@@ -744,11 +771,21 @@ var CONFIG = {
 
     enviando = true; btnEnviar.disabled = true; btnEnviar.querySelector('.txt').textContent = 'Enviando…'; limparErro();
     fetch(CONFIG.endpoint, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=UTF-8'}, body: JSON.stringify(dados)})
-      .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(j){ if (!j || !j.ok) throw new Error(j && j.erro); tsToken = ''; enviando = false; btnEnviar.disabled = false; btnEnviar.querySelector('.txt').textContent = 'Enviar'; sucesso(nome); })
+      .then(function(r){ if (!r.ok) { var e = new Error('HTTP ' + r.status); e.tipo = 'http'; throw e; } return r.json(); })
+      .then(function(j){
+        if (!j || !j.ok) { var e = new Error((j && j.erro) || 'resposta sem ok'); e.tipo = 'servidor'; e.resposta = j; throw e; }
+        tsToken = ''; enviando = false; btnEnviar.disabled = false; btnEnviar.querySelector('.txt').textContent = 'Enviar'; sucesso(nome);
+      })
       .catch(function(err){
-        console.error('Falha no envio:', err);
-        falhaEnvio();   // o código do desafio vale uma vez só: pede outro para a nova tentativa
+        var j = err.resposta || {};
+        console.error('[Vitrine] Falha no envio', {tipo: err.tipo || 'rede', erro: err.message, campo: j.campo || null, origem: origem});
+        // o servidor apontou um campo: volta para ele com a mensagem certa
+        if (j.erro === 'dados invalidos' && j.campo && regras[j.campo]) {
+          var k = passos.findIndex(function(p){ return p.dataset.id === j.campo; });
+          falhaEnvio(' '); erroEl.hidden = true;
+          if (k >= 0) { mostrar(k, true); erro(j.campo, mensagens[j.campo] ? mensagens[j.campo]() : null); return; }
+        }
+        falhaEnvio(MSG_SERVIDOR[j.erro] || (err.tipo === 'http' || err.tipo === 'servidor' ? MSG_SERVIDOR.outro : null));
       });
   }
 
