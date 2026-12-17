@@ -159,6 +159,8 @@
   }
   .entrada::placeholder{color:rgba(247,238,223,.4); font-weight:500}
   .entrada:focus{border-bottom-color:var(--amarelo)}
+  .link-politica{color:var(--amarelo); text-decoration:underline; text-underline-offset:2px; font-weight:600}
+  .link-politica:focus-visible{outline:2px solid var(--amarelo); outline-offset:2px; border-radius:2px}
   .entrada[aria-invalid="true"]{border-bottom-color:var(--erro)}
   textarea.entrada{display:block; width:100%; min-height:clamp(72px,13dvh,104px); max-height:22dvh; resize:none; overflow-y:auto; font-size:clamp(18px,2vw,24px); border:3px solid rgba(247,238,223,.7); border-radius:18px; padding:14px 16px; line-height:1.4}
   textarea.entrada:focus{border-color:var(--amarelo)}
@@ -391,7 +393,7 @@
           <input type="checkbox" id="aceite" name="aceite">
           <span id="texto-aceite">Aceito receber novidades e promoções da Vitrine da Bioeconomia por e-mail e WhatsApp. Posso cancelar quando quiser.</span>
         </label>
-        <p class="dica" style="margin:12px 2px 0;font-size:14px">Usamos seus dados só para falar com você sobre a Vitrine, conforme a LGPD.</p>
+        <p class="dica" style="margin:12px 2px 0;font-size:14px">Usamos seus dados só para falar com você sobre a Vitrine, conforme a LGPD. Veja a <a class="link-politica" href="https://verobio.com.br/policies/privacy-policy" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
         <div class="ts" id="turnstile"></div>
         <button class="botao-final" type="button" id="enviar" data-acao="seguir"><span class="girando" aria-hidden="true"></span><span class="txt">Enviar</span></button>
       </fieldset>
