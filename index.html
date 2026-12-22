@@ -332,12 +332,15 @@
         </div>
       </fieldset>
 
-      <fieldset class="passo" data-id="cpf" tabindex="-1" hidden>
-        <label class="pergunta" for="cpf">Seu CPF</label>
-        <p class="dica">Serve para ligar seu cadastro às suas compras na Vitrine.</p>
+      <fieldset class="passo" data-id="cpf" data-opc="1" tabindex="-1" hidden>
+        <label class="pergunta" for="cpf">Quer informar seu CPF?</label>
+        <p class="dica">Com ele, ligamos seu cadastro às suas compras e te mandamos as promoções que mais combinam com você. Se preferir, pode pular.</p>
         <div class="linha-campo">
           <input class="entrada" id="cpf" name="cpf" type="text" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" enterkeyhint="next">
           <button class="vai" type="button" data-acao="seguir" aria-label="Continuar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </div>
+        <div class="acoes">
+          <button class="pular" type="button" data-acao="pular">Pular</button>
         </div>
       </fieldset>
 
@@ -544,7 +547,7 @@ var CONFIG = {
     nome: function(){ return $('nome').value.trim().length >= 2; },
     whatsapp: function(){ var n = dig(zap.value).length; return n === 10 || n === 11; },
     email: function(){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('email').value.trim()); },
-    cpf: function(){ return cpfValido(cpf.value); },
+    cpf: function(){ return !dig(cpf.value) || cpfValido(cpf.value); },   // opcional: vazio passa, preenchido precisa ser válido
     onde_mora: function(){ return !!marcado('onde_mora'); },
     como_conheceu: function(){ return !!marcado('como_conheceu') && (marcado('como_conheceu') !== 'Outro' || $('como_outro').value.trim().length >= 2); },
     aceite: function(){ return $('aceite').checked; }
@@ -567,8 +570,7 @@ var CONFIG = {
     },
     cpf: function(){
       var n = dig(cpf.value).length;
-      if (!n) return 'Digite seu CPF.';
-      if (n < 11) return 'Faltam números no CPF: são 11 dígitos, e você digitou ' + n + '.';
+      if (n < 11) return 'Faltam números no CPF: são 11 dígitos, e você digitou ' + n + '. Se preferir, toque em Pular.';
       if (/^(\d)\1+$/.test(dig(cpf.value))) return 'Esse CPF não é válido. Digite o seu CPF.';
       return 'Esse CPF não existe. Confira se algum número foi digitado errado.';
     },
@@ -581,10 +583,12 @@ var CONFIG = {
   function vazio(p){
     var id = p.dataset.id;
     if (id === 'recado') return !msg.value.trim();
+    if (id === 'cpf') return !dig(cpf.value);
     return !marcado(id);
   }
   function limpar(p){
     [].forEach.call(p.querySelectorAll('input[type=radio]'), function(r){ r.checked = false; });
+    if (p.dataset.id === 'cpf') cpf.value = '';
     if (p.dataset.id === 'recado') { msg.value = ''; $('conta').textContent = '0'; }
     if (p.dataset.id === 'como_conheceu') { $('outro-campo').hidden = true; $('como_outro').value = ''; }
   }
